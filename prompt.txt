@@ -1,0 +1,23 @@
+Windows silently installed a monitor vendor app on my PC (e.g. "LG Monitor App Installer" in Startup). Remove it and stop it returning. If this PC is company-managed, stop - I'll go through IT.
+
+1. INVESTIGATE ONLY - no changes yet:
+- Get-AppxPackage | ? { $_.SignatureKind -eq 'Store' -and $_.Publisher -notmatch 'CN=Microsoft' }
+- Win32 uninstall keys (HKLM 64/32 + HKCU), Startup folder, Run keys, services, scheduled tasks; also grep for bundled McAfee etc.
+- For each hit: install date + InstallSource. For the suspect Appx compare three timestamps: package dir CreationTime, running process StartTime, Startup .lnk CreationTime. Process start within seconds of .lnk creation = it planted its own autostart - proof. (Store-app .lnk files often have an empty TargetPath - that's normal.)
+
+2. SEPARATE deliberate from self-installed. InstallSource in my Downloads = I chose it, LEAVE IT ALONE. Store package dated when I installed nothing = auto-installed. Ask me before touching anything ambiguous.
+
+3. NAME TRAP: LGHUB / LGHUBUpdaterService is Logitech G HUB, NOT LG Electronics. Don't sweep it into an "LG" match.
+
+4. After I confirm: back up the .lnk, stop the process, delete the .lnk, Remove-AppxPackage, then verify package + process + .lnk + %LOCALAPPDATA%\Packages dir + AppModel key are ALL gone.
+
+5. ROOT CAUSE, or Windows reinstalls it: set PreventDeviceMetadataFromNetwork=1 (DWORD) in BOTH
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata
+gpedit.msc does NOT exist on Home - check edition first ((Get-CimInstance Win32_OperatingSystem).Caption) and use the registry. Needs admin. Driver updates are unaffected.
+
+6. Write a rollback script BEFORE applying. Verify the end state with a fresh registry read, not the apply script's own output.
+
+7. After the next reboot or monitor replug, re-run step 1's Appx check to prove it stayed gone.
+
+Prove every step with real command output. Never assume.
